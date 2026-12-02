@@ -79,6 +79,11 @@ const ACTION_LABELS = {
   'user.report_sent': 'إرسال تقرير مستخدم'
 };
 
+// QR tokens rotate every few seconds, so emailing on each one floods admins.
+const EMAIL_EXCLUDED_ACTIONS = new Set([
+  'attendance_token.created'
+]);
+
 const escapeHtml = (value) => String(value ?? '')
   .replace(/&/g, '&amp;')
   .replace(/</g, '&lt;')
@@ -200,6 +205,10 @@ const buildActivityEmail = ({
 
 const sendOrganizationAdminAuditEmails = async ({ auditLog, req }) => {
   try {
+    if (EMAIL_EXCLUDED_ACTIONS.has(auditLog?.action)) {
+      return { success: false, skipped: 'excluded_action' };
+    }
+
     const organizationId = auditLog?.organizationId || req?.organization?._id || req?.user?.organizationId || null;
 
     if (!organizationId) {
